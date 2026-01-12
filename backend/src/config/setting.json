@@ -1,0 +1,15 @@
+{
+  "mongodb": {
+    "url": "mongodb+srv://banthan0910:kien1310@cluster0.gvaar99.mongodb.net/taskmanages?retryWrites=true&w=majority",
+    "database": "taskmanages"
+  },
+  "jwt": {
+    "secret": "goK!pusp6ThEdURUtRenOwUhAsWUCLheBazl!uJLPlS8EbreWLdrupIwabRAsiBu",
+    "expiresIn": "24h"
+  },
+  "email": {
+    "user": "banthan0910@gmail.com",
+    "pass": "evoa ddqe lucr dwhv" 
+  }
+
+}

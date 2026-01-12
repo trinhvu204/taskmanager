@@ -1,42 +1,520 @@
-#root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
+/* --- RESET & LAYOUT CHUNG --- */
+:root { --jira-blue: #0052cc; --bg-gray: #F4F5F7; --text-dark: #172B4D; --sidebar-width: 240px; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--text-dark); background: white; }
+* { box-sizing: border-box; }
+
+.jira-container { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
+
+/* SIDEBAR */
+.jira-sidebar { width: var(--sidebar-width); background: var(--jira-blue); color: white; display: flex; flex-direction: column; padding: 20px; flex-shrink: 0; }
+.sidebar-logo { font-size: 20px; font-weight: bold; margin-bottom: 30px; display: flex; align-items: center; gap: 10px; }
+.menu-item { padding: 10px 15px; cursor: pointer; border-radius: 3px; margin-bottom: 5px; display: flex; align-items: center; gap: 10px; color: rgba(255,255,255,0.8); transition: 0.2s; }
+.menu-item:hover, .menu-item.active { background: rgba(255,255,255,0.2); color: white; font-weight: 500; }
+.btn-logout-sidebar { margin-top: auto; background: rgba(0,0,0,0.2); border: none; color: white; padding: 10px; border-radius: 4px; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;}
+
+/* MAIN CONTENT */
+.jira-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: white; position: relative;}
+.main-header { height: 60px; border-bottom: 1px solid #dfe1e6; display: flex; align-items: center; padding: 0 30px; justify-content: space-between; flex-shrink: 0; z-index: 10; background: white; }
+
+/* TASK BOARD & LIST */
+.view-switcher { display: flex; gap: 20px; border-bottom: 1px solid #dfe1e6; }
+.jira-board { flex: 1; display: flex; padding: 20px 30px; gap: 20px; overflow-x: auto; background: white; align-items: flex-start; }
+.jira-column { min-width: 280px; width: 280px; background: var(--bg-gray); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; max-height: 100%; }
+.column-header { display: flex; justify-content: space-between; margin-bottom: 15px; font-weight: 700; color: #5e6c84; font-size: 12px; text-transform: uppercase;}
+.column-content { flex: 1; overflow-y: auto; padding-right: 4px; min-height: 50px; } /* min-height để dễ thả vào cột rỗng */
+.jira-card { background: white; padding: 12px; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); margin-bottom: 10px; cursor: grab; border: 1px solid transparent; transition: 0.2s; }
+.jira-card:hover { border-color: #DFE1E6; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+
+/* --- MODAL STYLES (Cái này giúp form tạo task đẹp) --- */
+.modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(9, 30, 66, 0.54); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+.modal-content { background: white; padding: 24px; border-radius: 4px; width: 500px; max-width: 90%; box-shadow: 0 8px 16px -4px rgba(9, 30, 66, 0.25); animation: fadeIn 0.2s; }
+.modal-title { font-size: 20px; font-weight: 500; color: var(--text-dark); margin-bottom: 20px; }
+.form-group { margin-bottom: 16px; }
+.form-label { display: block; font-size: 12px; font-weight: 600; color: #6B778C; margin-bottom: 4px; }
+.form-input, .form-select {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid #DFE1E6;
+    border-radius: 4px;
+    font-size: 14px;
+    background: #FFFFFF; /* Đảm bảo nền màu trắng */
+    color: #172B4D !important; /* 👇 QUAN TRỌNG: Ép màu chữ thành màu đen/xanh đậm */
+    transition: 0.2s;
+}
+
+.form-input:focus, .form-select:focus {
+    border-color: var(--jira-blue);
+    background: #FFFFFF;
+    outline: none;
+    color: #172B4D !important; /* Đảm bảo khi bấm vào gõ vẫn là màu đen */
+}
+
+/* Thêm cái này để màu chữ gợi ý (placeholder) rõ hơn */
+::placeholder {
+    color: #6B778C;
+    opacity: 1;
+}
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.btn-cancel { background: none; border: none; color: #42526E; font-weight: 500; padding: 8px 12px; cursor: pointer; border-radius: 3px; }
+.btn-cancel:hover { background: rgba(9, 30, 66, 0.08); }
+.btn-submit { background: var(--jira-blue); border: none; color: white; font-weight: 500; padding: 8px 20px; cursor: pointer; border-radius: 3px; }
+.btn-submit:hover { background: #0047B3; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ... các code css khác ... */
+
+/* Thêm đoạn này vào cuối file App.css để sửa lỗi Menu */
+.atlassian-dropdown {
+    position: absolute; 
+    top: 100%; 
+    right: 0; 
+    width: 250px; 
+    background: white;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); 
+    border-radius: 4px; 
+    border: 1px solid #DFE1E6;
+    z-index: 1000; 
+    margin-top: 10px;
+}
+
+.atlassian-dropdown .dropdown-item {
+    padding: 10px 15px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: 0.2s;
+}
+
+.atlassian-dropdown .dropdown-item:hover {
+    background: #F4F5F7;
+}
+
+/* ========================================= */
+/* 1. BIẾN MÀU SẮC & RESET CHUNG */
+/* ========================================= */
+:root {
+  --jira-blue: #0052cc;
+  --jira-blue-dark: #0747a6;
+  --bg-gray: #F4F5F7;
+  --text-dark: #172B4D;
+  --text-medium: #5E6C84;
+  --text-light: #6B778C;
+  --success-bg: #E3FCEF; --success-text: #006644;
+  --warn-bg: #FFFAE6; --warn-text: #FF8B00;
+  --danger-bg: #FFEBE6; --danger-text: #DE350B;
+  --sidebar-width: 240px;
+}
+
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--text-dark); background-color: white; }
+* { box-sizing: border-box; }
+
+/* ========================================= */
+/* === GIAO DIỆN LOGIN (DÀNH RIÊNG CHO CODE BẠN GỬI) === */
+/* ========================================= */
+
+.login-container {
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    /* Nền Gradient xanh tím đẹp mắt */
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+    position: fixed; top: 0; left: 0; z-index: 9999;
+}
+
+.login-card {
+    background: white;
+    width: 420px;
+    padding: 40px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    text-align: center;
+    animation: slideUp 0.4s ease-out;
+}
+
+@keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.login-header { margin-bottom: 30px; }
+
+.logo-circle {
+    width: 60px; height: 60px;
+    background: linear-gradient(135deg, #0052cc, #0065ff);
+    color: white;
+    font-size: 28px;
+    border-radius: 50%;
+    display: flex; justify-content: center; align-items: center;
+    margin: 0 auto 15px;
+    box-shadow: 0 4px 10px rgba(0, 82, 204, 0.3);
+}
+
+.login-header h2 {
+    margin: 0;
+    color: #172B4D;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.login-header p {
+    margin-top: 5px;
+    color: #6B778C;
+    font-size: 14px;
+}
+
+/* INPUT GROUP STYLE (Icon bên trái) */
+.input-group {
+    position: relative;
+    margin-bottom: 20px;
+    border: 2px solid #DFE1E6;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    background: #FAFBFC;
+    transition: 0.3s;
+}
+
+.input-group:focus-within {
+    border-color: #0052cc;
+    background: white;
+    box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.15);
+}
+
+.input-icon {
+    margin-left: 15px;
+    color: #6B778C;
+    font-size: 18px;
+}
+
+.input-group input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 12px 15px;
+    font-size: 14px;
+    color: #172B4D;
+    outline: none;
+}
+
+.toggle-password-icon {
+    margin-right: 15px;
+    cursor: pointer;
+    color: #6B778C;
+    display: flex;
+    align-items: center;
+}
+.toggle-password-icon:hover { color: #0052cc; }
+
+/* ERROR MESSAGE */
+.error-message {
+    background: #FFEBE6;
+    color: #DE350B;
+    padding: 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    margin-bottom: 20px;
+    border: 1px solid #FFBDAD;
+}
+
+/* OPTIONS & BUTTONS */
+.form-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    font-size: 13px;
+}
+
+.remember-me {
+    display: flex; align-items: center; gap: 5px; color: #42526E; cursor: pointer;
+}
+
+.forgot-link {
+    color: #0052cc; text-decoration: none; font-weight: 500;
+}
+
+.btn-login {
+    width: 100%;
+    padding: 12px;
+    background: #0052cc;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-login:hover {
+    background: #0747a6;
+    transform: translateY(-1px);
+}
+
+.login-footer {
+    margin-top: 25px;
+    font-size: 14px;
+    color: #42526E;
+    border-top: 1px solid #EBECF0;
+    padding-top: 20px;
+}
+
+.btn-register-link {
+    color: #0052cc;
+    font-weight: 700;
+    text-decoration: none;
+    margin-left: 5px;
+}
+.btn-register-link:hover { text-decoration: underline; }
+/* ========================================= */
+/* 3. LAYOUT CHÍNH (SIDEBAR + MAIN) */
+/* ========================================= */
+.jira-container { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
+
+.jira-sidebar {
+  width: var(--sidebar-width); background: var(--jira-blue); color: white;
+  display: flex; flex-direction: column; padding: 20px; flex-shrink: 0;
+}
+.sidebar-logo { font-size: 20px; font-weight: 700; margin-bottom: 30px; display: flex; align-items: center; gap: 10px; }
+.menu-item {
+  padding: 10px 12px; cursor: pointer; border-radius: 3px; margin-bottom: 5px;
+  display: flex; align-items: center; gap: 10px; color: rgba(255,255,255,0.85); transition: 0.2s; font-size: 14px; font-weight: 500;
+}
+.menu-item:hover, .menu-item.active { background: rgba(255,255,255,0.2); color: white; }
+.btn-logout-sidebar { margin-top: auto; background: rgba(0,0,0,0.2); border: none; color: white; padding: 10px; width: 100%; cursor: pointer; border-radius: 4px; display: flex; align-items: center; justify-content: center; gap: 8px;}
+
+.jira-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: white; position: relative; }
+
+.main-header {
+  height: 60px; border-bottom: 1px solid #DFE1E6; display: flex; align-items: center;
+  padding: 0 30px; justify-content: space-between; flex-shrink: 0; background: white; z-index: 10;
+}
+
+/* ========================================= */
+/* 4. TASK BOARD & COMPONENTS */
+/* ========================================= */
+.view-switcher { display: flex; gap: 20px; border-bottom: 1px solid #DFE1E6; }
+.jira-board { flex: 1; display: flex; padding: 20px 30px; gap: 20px; overflow-x: auto; align-items: flex-start; background: white; }
+
+.jira-column {
+  min-width: 280px; width: 280px; background: var(--bg-gray);
+  border-radius: 6px; padding: 10px; display: flex; flex-direction: column; max-height: 100%;
+}
+.column-header { display: flex; justify-content: space-between; margin-bottom: 12px; font-weight: 600; font-size: 12px; color: var(--text-medium); text-transform: uppercase; padding: 0 4px; }
+.column-content { flex: 1; overflow-y: auto; padding-right: 4px; min-height: 50px; }
+
+.jira-card {
+  background: white; padding: 12px; border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(9, 30, 66, 0.25); margin-bottom: 8px;
+  cursor: grab; border: 1px solid transparent; transition: 0.2s;
+}
+.jira-card:hover { background: #fafbfc; }
+
+/* Tag Styles */
+.tag { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 3px; text-transform: uppercase; }
+.priority-HIGH { background: var(--danger-bg); color: var(--danger-text); }
+.priority-MEDIUM { background: var(--warn-bg); color: var(--warn-text); }
+.priority-LOW { background: var(--success-bg); color: var(--success-text); }
+
+/* Modal Styles */
+.modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(9,30,66,0.6); display: flex; justify-content: center; align-items: center; z-index: 2000; }
+.modal-content { background: white; padding: 24px; border-radius: 6px; width: 500px; box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+.form-group { margin-bottom: 16px; }
+.form-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-medium); margin-bottom: 4px; }
+.form-input, .form-select {
+    width: 100%; padding: 8px; border: 2px solid #DFE1E6; border-radius: 3px;
+    background: #FAFBFC; font-size: 14px; color: var(--text-dark); /* Màu chữ đen */
+}
+.form-input:focus, .form-select:focus { background: white; border-color: #4C9AFF; outline: none; }
+/* Đổi màu icon lịch sang màu tối */
+input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0); /* invert(0) là màu đen, invert(1) là màu trắng */
+    cursor: pointer;
+}
+
+/* --- App.css --- */
+
+/* Cấu trúc trang Login full màn hình */
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); /* Màu nền nhẹ nhàng */
+  padding: 20px;
+}
+
+/* Thẻ Card chứa form */
+.login-card {
+  background: white;
+  width: 100%;
+  max-width: 420px;
+  padding: 40px;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.1); /* Đổ bóng nổi */
   text-align: center;
 }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
-}
-
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+/* Header logo và tiêu đề */
+.login-header .logo-circle {
+  width: 60px;
+  height: 60px;
+  background: #0052cc;
+  color: white;
+  font-size: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 15px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
+.login-header h2 {
+  margin: 0 0 5px;
+  color: #333;
 }
 
-.card {
-  padding: 2em;
+.login-header p {
+  color: #666;
+  font-size: 14px;
+  margin-bottom: 30px;
 }
 
-.read-the-docs {
-  color: #888;
+/* Container bao quanh mỗi ô nhập liệu */
+.input-group {
+    position: relative; /* Cực kỳ quan trọng */
+    margin-bottom: 20px;
+    width: 100%;
+}
+
+/* Biểu tượng (User, Lock) */
+.input-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #888;
+    z-index: 5;
+}
+
+/* Ô Input */
+.input-group input {
+    width: 100%;
+    padding: 12px 12px 12px 40px !important; /* Padding trái 40px để chừa chỗ cho icon */
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    box-sizing: border-box; /* Đảm bảo padding không làm tràn khung */
+}
+/* Icon mắt ẩn hiện pass */
+.toggle-password-icon {
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #aaa;
+  cursor: pointer;
+}
+
+/* Tùy chọn nhớ mật khẩu & quên pass */
+.form-options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  margin-bottom: 25px;
+}
+
+.forgot-link {
+  color: #0052cc;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+/* Nút đăng nhập */
+.btn-login {
+  width: 100%;
+  padding: 12px;
+  background: #0052cc;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.btn-login:hover {
+  background: #003d99;
+}
+
+/* Footer đăng ký */
+.login-footer {
+  margin-top: 25px;
+  font-size: 14px;
+}
+
+.btn-register-link {
+  color: #0052cc;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+/* Thông báo lỗi */
+.error-message {
+  background: #ffebe6;
+  color: #bf2600;
+  padding: 10px;
+  border-radius: 4px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+/* Khung tổng thể dùng Flexbox */
+.jira-container {
+    display: flex;
+    height: 100vh; /* Full chiều cao màn hình */
+    width: 100vw;
+    overflow: hidden; /* Tránh cuộn cả trang */
+}
+
+/* Sidebar có độ rộng cố định */
+.jira-container > aside {
+    width: 240px; 
+    flex-shrink: 0;
+    border-right: 1px solid #dfe1e6;
+    background-color: #f4f5f7;
+}
+
+/* Nội dung bên phải chiếm hết phần còn lại */
+.jira-main {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto; /* Chỉ cuộn phần nội dung này */
+    background-color: #ffffff;
+}
+
+/* Navbar nằm trên cùng */
+.jira-main > nav {
+    height: 56px;
+    border-bottom: 1px solid #dfe1e6;
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+}
+
+/* Phần Outlet chứa các trang như TaskBoard, HomePage */
+.jira-main .content-area {
+    padding: 20px;
+    flex-grow: 1;
 }
