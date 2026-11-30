@@ -1,6 +1,6 @@
 class Notification {
   constructor({
-    id,
+    _id,
     userId,
     taskId,
     title,
@@ -9,7 +9,7 @@ class Notification {
     isRead = false,
     createdAt = new Date(),
   }) {
-    this.id = id;
+    this._id = _id;
     this.userId = userId;
     this.taskId = taskId;
     this.title = title;

@@ -1,10 +1,10 @@
 class Task {
   constructor({
-    id,
+    _id,
     title,
     description,
-    status,
-    priority,
+    status = 'TODO',
+    priority = 'MEDIUM',
     startDate,
     dueDate,
     assigneeId,
@@ -14,7 +14,7 @@ class Task {
     updatedAt = new Date(),
     updatedBy,
   }) {
-    this.id = id;
+    this._id = _id;
     this.title = title;
     this.description = description;
     this.status = status;

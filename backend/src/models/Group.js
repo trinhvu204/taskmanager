@@ -1,6 +1,6 @@
 class Group {
   constructor({
-    id,
+    _id,
     name,
     description,
     ownerId,
@@ -8,7 +8,7 @@ class Group {
     createdAt = new Date(),
     updatedAt = new Date()
   }) {
-    this.id = id;
+    this._id = _id;
     this.name = name;
     this.description = description;
     this.ownerId = ownerId;
